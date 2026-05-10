@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RM AI Workspace — Phase 1 Prototype</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-main: #0e0e0e;
+            --bg-sidebar: #111111;
+            --bg-card: #191919;
+            --bg-card-hover: #1f1f1f;
+            --border: #252525;
+            --text-primary: #f0f0f0;
+            --text-secondary: #898989;
+            --text-muted: #505050;
+            --accent: #c27d3e;
+            --accent-light: rgba(194, 125, 62, 0.12);
+            --priority-1: #b5432a;
+            --green: #3d8a5e;
+            --green-bg: rgba(61, 138, 94, 0.15);
+            --blue: #3a6ea8;
+            --blue-bg: rgba(58, 110, 168, 0.15);
+            --purple-bg: rgba(140, 100, 200, 0.15);
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            font-size: 13px;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 224px;
+            min-width: 224px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            padding: 20px 18px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand-row { display: flex; align-items: center; gap: 7px; }
+        .brand-dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; }
+        .brand-name { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+        .brand-sub { font-size: 10px; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.04em; }
+
+        .nav-section { padding: 14px 0 6px; }
+        .nav-label {
+            font-size: 9px; font-weight: 700; color: var(--text-muted);
+            letter-spacing: 0.12em; text-transform: uppercase;
+            padding: 0 18px; margin-bottom: 4px;
+        }
+
+        .nav-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 7px 18px; cursor: pointer; font-size: 12.5px;
+            color: var(--text-secondary);
+            transition: background 0.1s, color 0.1s;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+        .nav-item.active { background: rgba(255,255,255,0.07); color: var(--text-primary); }
+        .nav-left { display: flex; align-items: center; gap: 8px; }
+
+        .nav-badge {
+            font-size: 10px; color: var(--text-muted);
+            background: rgba(255,255,255,0.06); border-radius: 8px; padding: 1px 6px;
+        }
+        .nav-badge.hot { color: var(--accent); background: var(--accent-light); }
+
+        /* ── MAIN ── */
+        .main { flex: 1; overflow-y: auto; padding: 44px 52px; }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .screen-meta {
+            font-size: 10px; color: var(--text-muted);
+            letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;
+        }
+
+        .page-header { margin-bottom: 36px; }
+        .page-title {
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 38px; font-weight: 400; line-height: 1.1; margin-bottom: 10px;
+        }
+        .page-title em { font-style: italic; color: var(--text-secondary); }
+        .page-subtitle { font-size: 13px; color: var(--text-secondary); line-height: 1.6; max-width: 560px; }
+
+        /* ── STATS ── */
+        .stats-row { display: flex; gap: 16px; margin-bottom: 40px; flex-wrap: wrap; }
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 18px 22px; min-width: 130px;
+        }
+        .stat-number { font-size: 30px; font-weight: 700; line-height: 1; margin-bottom: 5px; }
+        .stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; }
+        .stat-card.highlight .stat-number { color: var(--accent); }
+
+        /* ── SECTION HEADER ── */
+        .section-header {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+        }
+        .section-title { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase; }
+        .section-link { font-size: 11px; color: var(--text-muted); cursor: pointer; }
+        .section-link:hover { color: var(--text-secondary); }
+
+        /* ── CARDS ── */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+        .card-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+        .task-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 18px; cursor: pointer;
+            transition: background 0.12s, border-color 0.12s;
+        }
+        .task-card:hover { background: var(--bg-card-hover); border-color: #303030; }
+        .task-card.p1 { border-top: 2px solid var(--priority-1); }
+
+        .card-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+        .card-plabel { font-size: 9px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; }
+        .card-time { font-size: 11px; color: var(--text-muted); }
+        .card-title { font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 7px; }
+        .card-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 12px; }
+
+        .tag {
+            display: inline-block; font-size: 9px; font-weight: 700;
+            letter-spacing: 0.07em; text-transform: uppercase;
+            padding: 3px 8px; border-radius: 4px; margin-bottom: 10px;
+        }
+        .tag-risk { background: rgba(181,67,42,0.14); color: #df7055; }
+        .tag-decision { background: rgba(58,110,168,0.18); color: #7aaae0; }
+        .tag-save { background: rgba(61,138,94,0.18); color: #6ec89a; }
+        .tag-nba { background: rgba(140,100,200,0.18); color: #c0a0f0; }
+        .tag-auto { background: rgba(255,255,255,0.07); color: #888; }
+        .tag-sla { background: rgba(220,170,50,0.18); color: #e0c060; }
+
+        .card-subs { border-top: 1px solid var(--border); padding-top: 10px; }
+        .card-sub { font-size: 11px; color: var(--text-muted); padding: 2px 0; }
+        .card-sub::before { content: '↳ '; }
+
+        /* ── ACTION BAR ── */
+        .action-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+        .pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+            padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border);
+        }
+        .pill-manager { color: var(--accent); border-color: rgba(194,125,62,0.4); background: var(--accent-light); }
+        .pill-lock { color: var(--text-primary); border-color: #3a3a3a; background: rgba(255,255,255,0.05); cursor: pointer; }
+        .pill-lock:hover { background: rgba(255,255,255,0.1); }
+
+        /* ── EMAIL SCREEN ── */
+        .email-layout { display: grid; grid-template-columns: 292px 1fr; gap: 16px; height: calc(100vh - 220px); }
+
+        .email-list {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; overflow-y: auto; display: flex; flex-direction: column;
+        }
+        .email-list-head {
+            padding: 13px 16px; border-bottom: 1px solid var(--border);
+            font-size: 10px; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.1em;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-shrink: 0;
+        }
+        .email-item {
+            padding: 14px 16px; border-bottom: 1px solid var(--border);
+            cursor: pointer; transition: background 0.1s;
+        }
+        .email-item:hover, .email-item.active { background: rgba(255,255,255,0.04); }
+        .email-item-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .email-sender { font-size: 12px; font-weight: 600; }
+        .email-ts { font-size: 10px; color: var(--text-muted); }
+        .email-subj { font-size: 12px; color: var(--text-secondary); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .email-prev { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .email-detail {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 28px; overflow-y: auto;
+        }
+        .email-detail-head { margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+        .email-detail-subj { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+        .email-detail-meta { font-size: 11px; color: var(--text-secondary); }
+        .email-body { font-size: 13px; color: var(--text-secondary); line-height: 1.75; margin-bottom: 24px; }
+
+        .ai-draft {
+            background: rgba(194,125,62,0.05); border: 1px solid rgba(194,125,62,0.2);
+            border-radius: 8px; padding: 18px;
+        }
+        .ai-draft-label {
+            font-size: 9px; font-weight: 700; color: var(--accent);
+            letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;
+        }
+        .ai-draft-body { font-size: 12px; color: var(--text-secondary); line-height: 1.75; margin-bottom: 16px; }
+        .draft-btns { display: flex; gap: 8px; }
+
+        .btn {
+            padding: 7px 15px; border-radius: 6px; font-size: 11px; font-weight: 600;
+            cursor: pointer; border: 1px solid var(--border); letter-spacing: 0.03em;
+            transition: opacity 0.1s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .btn-secondary { background: transparent; color: var(--text-secondary); }
+        .btn-danger { background: transparent; color: #df7055; border-color: rgba(181,67,42,0.3); }
+        .btn-add { background: var(--accent); color: #fff; border-color: var(--accent); padding: 7px 14px; font-size: 11px; font-weight: 600; }
+
+        /* ── AUTO-ACTIONS ── */
+        .rules-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+        .rule-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px 20px;
+            display: flex; align-items: center; gap: 18px;
+        }
+        .toggle {
+            width: 38px; height: 21px; border-radius: 11px; flex-shrink: 0;
+            position: relative; cursor: pointer; background: var(--green); transition: background 0.2s;
+        }
+        .toggle::after {
+            content: ''; position: absolute; width: 15px; height: 15px;
+            background: white; border-radius: 50%; top: 3px; right: 3px; transition: right 0.2s, left 0.2s;
+        }
+        .toggle.off { background: #2e2e2e; }
+        .toggle.off::after { right: auto; left: 3px; }
+        .rule-info { flex: 1; }
+        .rule-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+        .rule-desc { font-size: 12px; color: var(--text-secondary); }
+        .rule-status { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; white-space: nowrap; }
+        .status-auto { color: var(--green); }
+        .status-approval { color: var(--accent); }
+        .status-always { color: #df7055; }
+
+        .log-list { display: flex; flex-direction: column; gap: 8px; }
+        .log-item {
+            display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;
+        }
+        .log-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+        .dot-ok { background: var(--green); }
+        .dot-pending { background: var(--accent); }
+        .log-text { flex: 1; font-size: 12px; color: var(--text-secondary); }
+        .log-text strong { color: var(--text-primary); }
+        .log-ts { font-size: 10px; color: var(--text-muted); }
+
+        /* ── SCROLLBAR ── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<nav class="sidebar">
+    <div class="brand">
+        <div class="brand-row">
+            <div class="brand-dot"></div>
+            <div class="brand-name">IDFC FIRST</div>
+        </div>
+        <div class="brand-sub">AI Workspace</div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Today</div>
+        <div class="nav-item active" onclick="go('briefing',this)">
+            <div class="nav-left">Morning Briefing</div>
+        </div>
+        <div class="nav-item" onclick="go('autoactions',this)">
+            <div class="nav-left">Auto-actions</div>
+            <span class="nav-badge hot">12</span>
+        </div>
+        <div class="nav-item" onclick="go('priority',this)">
+            <div class="nav-left">Priority Stack</div>
+            <span class="nav-badge hot">4</span>
+        </div>
+        <div class="nav-item" onclick="go('email',this)">
+            <div class="nav-left">Inbox</div>
+            <span class="nav-badge">23</span>
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Customers</div>
+        <div class="nav-item">
+            <div class="nav-left">Portfolio</div>
+            <span class="nav-badge">47</span>
+        </div>
+        <div class="nav-item">
+            <div class="nav-left">Pipeline</div>
+            <span class="nav-badge">8</span>
+        </div>
+    </div>
+</nav>
+
+<!-- ════════════════ MAIN ════════════════ -->
+<main class="main">
+
+    <!-- ── MORNING BRIEFING ── -->
+    <div class="screen active" id="screen-briefing">
+        <div class="screen-meta">08:14 · Friday, 10 May · Good morning</div>
+        <div class="page-header">
+            <div class="page-title">Good morning, <em>Priya.</em></div>
+            <div class="page-subtitle">Your day is ready. While you were away, the AI handled the routine and applied its best judgement.</div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-number">12</div>
+                <div class="stat-label">Active Files</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">5</div>
+                <div class="stat-label">Overdue Reviews</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">2</div>
+                <div class="stat-label">Hot Priorities</div>
+            </div>
+            <div class="stat-card highlight">
+                <div class="stat-number">1h 48m</div>
+                <div class="stat-label">Time Saved Today</div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">Top Priorities for Today</div>
+            <div class="section-link" onclick="go('priority', document.querySelector('[onclick*=priority]'))">See full stack →</div>
+        </div>
+
+        <div class="card-grid">
+            <div class="task-card p1">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 01 · 09:30</div>
+                    <span class="tag tag-risk">Nonlinear Risk</span>
+                </div>
+                <div class="card-title">Mehta Group — sanction call</div>
+                <div class="card-desc">₹3.2 Cr. Sentiment cooling. Lock-in rate question outstanding. Client flagged urgency this morning.</div>
+                <div class="card-subs">
+                    <div class="card-sub">Call brief auto-prepared</div>
+                    <div class="card-sub">Last interaction: 3 days ago</div>
+                </div>
+            </div>
+            <div class="task-card">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 02 · 11:00</div>
+                    <span class="tag tag-decision">Decision-Now</span>
+                </div>
+                <div class="card-title">NPA Committee — your call</div>
+                <div class="card-desc">Score 92. 4 cases on the docket. 2 decisions require your sign-off today.</div>
+                <div class="card-subs">
+                    <div class="card-sub">Agenda pre-loaded</div>
+                    <div class="card-sub">2 decisions require sign-off</div>
+                </div>
+            </div>
+            <div class="task-card">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 03 · 15:00</div>
+                    <span class="tag tag-save">90m Saved</span>
+                </div>
+                <div class="card-title">Q4 Prep — review & sign-off</div>
+                <div class="card-desc">Drafted. SF + Core Banking + Compliance. 2 sections need judgement before Manager review.</div>
+                <div class="card-subs">
+                    <div class="card-sub">Doc Intel auto-prepared</div>
+                </div>
+            </div>
+            <div class="task-card">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 04 · 16:00</div>
+                    <span class="tag tag-nba">NBA</span>
+                </div>
+                <div class="card-title">Iyer family — wealth pitch</div>
+                <div class="card-desc">Conservative tone. RD maturing — high signal. Pitch script tone-tuned for family preference.</div>
+                <div class="card-subs">
+                    <div class="card-sub">Pitch script ready</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PRIORITY STACK ── -->
+    <div class="screen" id="screen-priority">
+        <div class="screen-meta">07:30 · Priority Stack · Today's plan, ranked & reasoned</div>
+        <div class="page-header">
+            <div class="page-title">Today's stack —<br><em>ranked & reasoned.</em></div>
+            <div class="page-subtitle">Four priorities scored by deal value × urgency × sentiment risk. Already aligned with your manager's pick.</div>
+        </div>
+
+        <div class="action-bar">
+            <div class="pill pill-manager">✓ Manager's Pick — Aligned 4/4</div>
+            <div class="pill pill-lock" onclick="alert('Stack locked for today. You will not be interrupted.')">3 Taps to Lock</div>
+        </div>
+
+        <div class="card-grid-4">
+            <div class="task-card p1">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 01</div>
+                    <div class="card-time">09:30</div>
+                </div>
+                <div class="card-title">Mehta Group — sanction call</div>
+                <div class="card-desc">₹3.2 Cr. Sentiment cooling. Lock-in rate question.</div>
+                <span class="tag tag-risk">WHY: Nonlinear Risk</span>
+                <div class="card-subs">
+                    <div class="card-sub">Call brief ready</div>
+                    <div class="card-sub">Avatar on standby</div>
+                </div>
+            </div>
+            <div class="task-card">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 02</div>
+                    <div class="card-time">11:00</div>
+                </div>
+                <div class="card-title">NPA Committee — your call</div>
+                <div class="card-desc">Score 92. 4 cases on the docket.</div>
+                <span class="tag tag-decision">WHY: Decision-Now Grade</span>
+                <div class="card-subs">
+                    <div class="card-sub">Agenda loaded</div>
+                    <div class="card-sub">2 sign-offs required</div>
+                </div>
+            </div>
+            <div class="task-card">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 03</div>
+                    <div class="card-time">15:00</div>
+                </div>
+                <div class="card-title">Q4 Prep — review & sign-off</div>
+                <div class="card-desc">Drafted. 2 sections need judgement.</div>
+                <span class="tag tag-save">WHY: 90m to RM Saved</span>
+                <div class="card-subs">
+                    <div class="card-sub">Sources verified</div>
+                    <div class="card-sub">Doc Intel ready</div>
+                </div>
+            </div>
+            <div class="task-card">
+                <div class="card-head">
+                    <div class="card-plabel">Priority 04</div>
+                    <div class="card-time">16:00</div>
+                </div>
+                <div class="card-title">Iyer family — wealth pitch</div>
+                <div class="card-desc">Conservative tone. RD maturing — high signal.</div>
+                <span class="tag tag-nba">WHY: NBA Signal</span>
+                <div class="card-subs">
+                    <div class="card-sub">Pitch script ready</div>
+                    <div class="card-sub">Tone-tuned</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── EMAIL INTELLIGENCE ── -->
+    <div class="screen" id="screen-email">
+        <div class="screen-meta">Inbox · Email Intelligence · AI classified + drafted</div>
+        <div class="page-header">
+            <div class="page-title">Inbox —<br><em>classified & drafted.</em></div>
+            <div class="page-subtitle">23 emails. 14 auto-handled. 4 drafts awaiting your review. 5 escalated.</div>
+        </div>
+
+        <div class="email-layout">
+            <div class="email-list">
+                <div class="email-list-head"><span>Inbox</span><span>23</span></div>
+                <div class="email-item active" onclick="showEmail(this,'mehta')">
+                    <div class="email-item-head">
+                        <span class="email-sender">Mehta, Rajan</span>
+                        <span class="email-ts">09:12</span>
+                    </div>
+                    <div class="email-subj">Re: Loan sanction — urgent query</div>
+                    <div class="email-prev">Wanted to follow up on the rate lock...</div>
+                    <span class="tag tag-risk" style="margin-top:6px;">Escalated</span>
+                </div>
+                <div class="email-item" onclick="showEmail(this,'kapoor')">
+                    <div class="email-item-head">
+                        <span class="email-sender">Kapoor, Sunita</span>
+                        <span class="email-ts">08:45</span>
+                    </div>
+                    <div class="email-subj">Statement request for FY25</div>
+                    <div class="email-prev">Could you please send the annual statement...</div>
+                    <span class="tag tag-auto" style="margin-top:6px;">Auto-replied</span>
+                </div>
+                <div class="email-item" onclick="showEmail(this,'iyer')">
+                    <div class="email-item-head">
+                        <span class="email-sender">Iyer, Krishnamurthy</span>
+                        <span class="email-ts">08:22</span>
+                    </div>
+                    <div class="email-subj">FD renewal — interested in rates</div>
+                    <div class="email-prev">Our FD is maturing next month...</div>
+                    <span class="tag tag-nba" style="margin-top:6px;">Draft Ready</span>
+                </div>
+                <div class="email-item" onclick="showEmail(this,'ops')">
+                    <div class="email-item-head">
+                        <span class="email-sender">Branch Ops</span>
+                        <span class="email-ts">07:55</span>
+                    </div>
+                    <div class="email-subj">Daily ops summary — 10 May</div>
+                    <div class="email-prev">Automated daily summary attached...</div>
+                    <span class="tag tag-auto" style="margin-top:6px;">Auto-filed</span>
+                </div>
+            </div>
+
+            <div class="email-detail">
+                <div class="email-detail-head">
+                    <div class="email-detail-subj" id="det-subj">Re: Loan sanction — urgent query</div>
+                    <div class="email-detail-meta" id="det-meta">From: rajan.mehta@mehtacorp.in · To: priya.sharma@idfcfirst.com · 09:12</div>
+                </div>
+                <div class="email-body" id="det-body">
+                    Hi Priya,<br><br>
+                    Wanted to follow up on the rate lock discussion from our last call. The committee meets tomorrow and I need to confirm the lock-in rate today. Is 8.4% still on the table, or has the floor shifted?<br><br>
+                    Please advise urgently.<br><br>
+                    Regards,<br>Rajan Mehta
+                </div>
+                <div class="ai-draft" id="det-draft-wrap">
+                    <div class="ai-draft-label">AI Draft — Awaiting your approval</div>
+                    <div class="ai-draft-body" id="det-draft">
+                        Dear Rajan,<br><br>
+                        Thank you for reaching out. I have noted your urgency and am checking the current rate position with our credit team. I will revert with a confirmed rate by 11:00 AM today.<br><br>
+                        Meanwhile, please rest assured that your application is a priority on my desk.<br><br>
+                        Warm regards,<br>Priya Sharma
+                    </div>
+                    <div class="draft-btns">
+                        <button class="btn btn-primary" onclick="alert('Draft sent.')">Send Draft</button>
+                        <button class="btn btn-secondary">Edit</button>
+                        <button class="btn btn-danger">Discard</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── AUTO-ACTIONS ── -->
+    <div class="screen" id="screen-autoactions">
+        <div class="screen-meta">Auto-Actions · Rules Engine · 12 executed today</div>
+        <div class="page-header">
+            <div class="page-title">Auto-actions —<br><em>running silently.</em></div>
+            <div class="page-subtitle">The AI executes these rules without interrupting you. Toggle, edit, or add rules anytime.</div>
+        </div>
+
+        <div class="section-header" style="margin-bottom:14px;">
+            <div class="section-title">Execution Rules</div>
+            <button class="btn btn-add" onclick="alert('Add Rule — coming in implementation.')">+ Add Rule</button>
+        </div>
+
+        <div class="rules-list">
+            <div class="rule-card">
+                <div class="toggle" onclick="this.classList.toggle('off')"></div>
+                <div class="rule-info">
+                    <div class="rule-name">Auto-reply: statement & balance requests</div>
+                    <div class="rule-desc">Simple document requests from known clients → reply with template BAL-STMT-01 and file reference.</div>
+                </div>
+                <div class="rule-status status-auto">Auto</div>
+            </div>
+            <div class="rule-card">
+                <div class="toggle" onclick="this.classList.toggle('off')"></div>
+                <div class="rule-info">
+                    <div class="rule-name">Auto-reply: meeting acknowledgements</div>
+                    <div class="rule-desc">Calendar invite confirmations from known clients → reply with standard confirmation template.</div>
+                </div>
+                <div class="rule-status status-auto">Auto</div>
+            </div>
+            <div class="rule-card">
+                <div class="toggle off" onclick="this.classList.toggle('off')"></div>
+                <div class="rule-info">
+                    <div class="rule-name">Auto-reply: rate enquiries</div>
+                    <div class="rule-desc">Paused — rate and offer queries require human judgement before responding.</div>
+                </div>
+                <div class="rule-status status-approval">Approval Required</div>
+            </div>
+            <div class="rule-card">
+                <div class="toggle off" onclick="this.classList.toggle('off')"></div>
+                <div class="rule-info">
+                    <div class="rule-name">Escalation rule: legal / compliance keywords</div>
+                    <div class="rule-desc">Any email containing legal flags, multi-approver patterns, or compliance keywords → always escalate.</div>
+                </div>
+                <div class="rule-status status-always">Always Escalate</div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">Today's Action Log</div>
+        </div>
+
+        <div class="log-list">
+            <div class="log-item">
+                <div class="log-dot dot-pending"></div>
+                <div class="log-text"><strong>Escalated</strong> — Mehta, Rajan · rate query. Approval required before reply.</div>
+                <div class="log-ts">09:13</div>
+            </div>
+            <div class="log-item">
+                <div class="log-dot dot-ok"></div>
+                <div class="log-text"><strong>Auto-replied</strong> — Kapoor, Sunita · statement request. Template BAL-STMT-01 used.</div>
+                <div class="log-ts">08:46</div>
+            </div>
+            <div class="log-item">
+                <div class="log-dot dot-pending"></div>
+                <div class="log-text"><strong>Draft ready</strong> — Iyer, Krishnamurthy · FD renewal. Awaiting your tap.</div>
+                <div class="log-ts">08:23</div>
+            </div>
+            <div class="log-item">
+                <div class="log-dot dot-ok"></div>
+                <div class="log-text"><strong>Auto-replied</strong> — Sharma, Deepak · meeting confirmation acknowledged.</div>
+                <div class="log-ts">08:10</div>
+            </div>
+            <div class="log-item">
+                <div class="log-dot dot-ok"></div>
+                <div class="log-text"><strong>Auto-filed</strong> — Branch Ops daily summary → Archive/Ops.</div>
+                <div class="log-ts">07:56</div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    const emails = {
+        mehta: {
+            subj: 'Re: Loan sanction — urgent query',
+            meta: 'From: rajan.mehta@mehtacorp.in · To: priya.sharma@idfcfirst.com · 09:12',
+            body: 'Hi Priya,<br><br>Wanted to follow up on the rate lock discussion from our last call. The committee meets tomorrow and I need to confirm the lock-in rate today. Is 8.4% still on the table, or has the floor shifted?<br><br>Please advise urgently.<br><br>Regards,<br>Rajan Mehta',
+            draft: 'Dear Rajan,<br><br>Thank you for reaching out. I have noted your urgency and am checking the current rate position with our credit team. I will revert with a confirmed rate by 11:00 AM today.<br><br>Meanwhile, please rest assured that your application is a priority on my desk.<br><br>Warm regards,<br>Priya Sharma',
+            showDraft: true
+        },
+        kapoor: {
+            subj: 'Statement request for FY25',
+            meta: 'From: sunita.kapoor@gmail.com · To: priya.sharma@idfcfirst.com · 08:45',
+            body: 'Hi Priya,<br><br>Could you please send me the annual account statement for FY 2024–25? I need it for tax filing.<br><br>Thanks,<br>Sunita Kapoor',
+            draft: '✓ Auto-replied at 08:46 using template BAL-STMT-01. No further action required.',
+            showDraft: false
+        },
+        iyer: {
+            subj: 'FD renewal — interested in rates',
+            meta: 'From: krishna.iyer@iyer.co.in · To: priya.sharma@idfcfirst.com · 08:22',
+            body: 'Dear Priya,<br><br>Our FD is maturing next month on 12 June. We are a family of 4 and would like to continue with IDFC First. Could you send us the current rates and any special offers?<br><br>Best,<br>K. Iyer',
+            draft: 'Dear Mr. Iyer,<br><br>Thank you for your continued trust in IDFC First Bank. We have a special family FD offer at 7.9% p.a. for tenors above 1 year — I believe this aligns well with your family\'s needs.<br><br>I would love to schedule a brief call to walk you through the options. Would Tuesday at 3 PM work for you?<br><br>Warm regards,<br>Priya Sharma',
+            showDraft: true
+        },
+        ops: {
+            subj: 'Daily ops summary — 10 May',
+            meta: 'From: ops@idfcfirst.com · To: priya.sharma@idfcfirst.com · 07:55',
+            body: 'Automated daily branch operations summary for 10 May 2026.<br><br>See attached PDF for full report.',
+            draft: '✓ Auto-filed to Archive/Ops at 07:56. No action required.',
+            showDraft: false
+        }
+    };
+
+    function go(id, el) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('screen-' + id).classList.add('active');
+        if (el) el.classList.add('active');
+    }
+
+    function showEmail(el, id) {
+        const e = emails[id];
+        document.getElementById('det-subj').innerHTML = e.subj;
+        document.getElementById('det-meta').innerHTML = e.meta;
+        document.getElementById('det-body').innerHTML = e.body;
+        document.getElementById('det-draft').innerHTML = e.draft;
+        const draftWrap = document.getElementById('det-draft-wrap');
+        draftWrap.querySelector('.ai-draft-label').textContent = e.showDraft
+            ? 'AI Draft — Awaiting your approval'
+            : 'AI Action — Completed';
+        draftWrap.querySelector('.draft-btns').style.display = e.showDraft ? 'flex' : 'none';
+        document.querySelectorAll('.email-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+    }
+</script>
+</body>
+</html>

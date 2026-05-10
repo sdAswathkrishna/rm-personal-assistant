@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem *)",
+      "Bash(Select-Object FullName)",
+      "Bash(Sort-Object FullName)",
+      "PowerShell(Get-ChildItem -Path \"D:\\\\Projects\\\\Personal\\\\rm-personal-assistant\\\\voice-agent\" | Where-Object {$_.Name -eq \"package-lock.json\"} | Select-Object FullName, @{Name=\"Size\\(KB\\)\"; Expression={[math]::Round\\($_.Length/1KB, 2\\)}})",
+      "Bash(npm run *)",
+      "Bash(New-Item -ItemType Directory -Force \"D:\\\\Projects\\\\Personal\\\\rm-personal-assistant\\\\docs\\\\plans\")",
+      "Bash(Out-Null)",
+      "PowerShell(New-Item *)"
+    ]
+  }
+}
